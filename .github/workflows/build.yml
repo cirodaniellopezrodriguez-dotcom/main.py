@@ -15,7 +15,7 @@ jobs:
           flutter-version: '3.47.9'
       - run: pip install flet
       - run: echo y | flet build apk --verbose
-      - run: find build -name "*.apk" -type f
+      - run: find build -name "app-release.apk" -type f
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
