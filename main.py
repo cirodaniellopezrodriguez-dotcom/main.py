@@ -32,7 +32,6 @@ def main(page: ft.Page):
     def dinero(n):
         return f"${n:,.0f}"
 
-    # --- Controles ---
     rep_desde = ft.TextField(label="De fecha", value=f"{datetime.date.today().year}-01-01")
     rep_hasta = ft.TextField(label="A fecha", value=hoy())
     gan_periodo = ft.Text("Elige fechas arriba", size=22, color="green", weight="bold")
@@ -132,7 +131,7 @@ def main(page: ft.Page):
             color = "red" if queda < 0 else "yellow" if para>0 and queda<=para*0.2 else "green"
             def on_click(e, i=i):
                 guardar_actual(); idx[0]=i; cargar_actual()
-            chips.controls.append(ft.ElevatedButton(f"{ch['cliente'] or ch['nombre']} {'✅' if ch['terminada'] else ''} - {dinero(queda)}", bgcolor=color if i==idx[0] else None, on_click=on_click))
+            chips.controls.append(ft.Button(f"{ch['cliente'] or ch['nombre']} {'✅' if ch['terminada'] else ''} - {dinero(queda)}", bgcolor=color if i==idx[0] else None, on_click=on_click))
         page.update()
 
     def render_listas():
@@ -146,7 +145,7 @@ def main(page: ft.Page):
             def toggle(e,i=i):
                 g2=c["gastos"][i]; g2["comprado"]=not g2["comprado"]; render_listas(); calc(); render_chips()
             def borrar2(e,i=i): c["gastos"].pop(i); render_listas(); calc()
-            lista_g.controls.append(ft.Row([ft.Text(f"{g['f']} - {g['d']} {'COMPRADO' if g['comprado'] else 'ESTIMADO'}"), ft.Text(dinero(g["m"]), weight="bold"), ft.ElevatedButton("✅ Ya lo compré" if not g["comprado"] else "↩ Regresar", on_click=toggle), ft.IconButton(ft.Icons.DELETE, on_click=borrar2)]))
+            lista_g.controls.append(ft.Row([ft.Text(f"{g['f']} - {g['d']} {'COMPRADO' if g['comprado'] else 'ESTIMADO'}"), ft.Text(dinero(g["m"]), weight="bold"), ft.Button("✅ Ya lo compré" if not g["comprado"] else "↩ Regresar", on_click=toggle), ft.IconButton(ft.Icons.DELETE, on_click=borrar2)]))
         page.update()
 
     def cargar_actual():
@@ -180,12 +179,12 @@ def main(page: ft.Page):
     page.add(
         ft.Text("TRABAJOS GENERALES", size=20, weight="bold"),
         ft.Card(ft.Container(ft.Column([ft.Text("💰 MIS GANANCIAS GENERALES", weight="bold"), rep_desde, rep_hasta, ft.Text("GANASTE EN ESE PERIODO"), gan_periodo, det_periodo, ft.Text("EN ESTE AÑO 2026 HAS GANADO"), gan_anio, det_anio]), padding=12)),
-        ft.Card(ft.Container(ft.Column([ft.Text("ELIGE CHAMBA:", weight="bold"), chips, ft.ElevatedButton("+ AGREGAR OTRA CHAMBA", bgcolor="purple", color="white", on_click=nueva_chamba)]), padding=12)),
-        ft.Card(ft.Container(ft.Column([cliente, f_cot, cot, pct, ft.Text("Mi ganancia si termino:"), gan_total_txt, ft.Text("Presupuesto para gastar:"), pres_txt, ft.Row([ft.Text("Estado:"), estado_txt, ft.ElevatedButton("Cambiar a Terminada / En curso", on_click=toggle_terminar)]), f_ant, ant, ft.Text("Total cobrado:"), tot_ab_txt, ft.Text("Te deben:"), deben_txt, ft.Text("Tu ganancia apartada:"), gan_apartada_txt, ft.Text("Para gastar:"), para_gastar_txt]), padding=12)),
-        ft.Card(ft.Container(ft.Column([ft.Text("ABONOS", weight="bold"), ab_fecha, ab_desc, ab_monto, ft.ElevatedButton("+ Agregar abono", bgcolor="orange", on_click=add_abono), lista_ab]), padding=12)),
-        ft.Card(ft.Container(ft.Column([ft.Text("LISTA DE MATERIAL / GASTOS", weight="bold"), ft.Text("ESTIMADO = para cotizar, no te lo descuenta. COMPRADO = ya lo compraste, ya te lo descuenta.", size=12), g_fecha, g_desc, g_monto, ft.ElevatedButton("+ Agregar a la lista (Estimado)", bgcolor="blue", on_click=add_gasto), ft.Row([ft.Text("Total estimado:"), tot_est, ft.Text("Ya comprado:"), tot_comp, ft.Text("Falta:"), tot_falta]), lista_g]), padding=12)),
+        ft.Card(ft.Container(ft.Column([ft.Text("ELIGE CHAMBA:", weight="bold"), chips, ft.Button("+ AGREGAR OTRA CHAMBA", bgcolor="purple", color="white", on_click=nueva_chamba)]), padding=12)),
+        ft.Card(ft.Container(ft.Column([cliente, f_cot, cot, pct, ft.Text("Mi ganancia si termino:"), gan_total_txt, ft.Text("Presupuesto para gastar:"), pres_txt, ft.Row([ft.Text("Estado:"), estado_txt, ft.Button("Cambiar a Terminada / En curso", on_click=toggle_terminar)]), f_ant, ant, ft.Text("Total cobrado:"), tot_ab_txt, ft.Text("Te deben:"), deben_txt, ft.Text("Tu ganancia apartada:"), gan_apartada_txt, ft.Text("Para gastar:"), para_gastar_txt]), padding=12)),
+        ft.Card(ft.Container(ft.Column([ft.Text("ABONOS", weight="bold"), ab_fecha, ab_desc, ab_monto, ft.Button("+ Agregar abono", bgcolor="orange", on_click=add_abono), lista_ab]), padding=12)),
+        ft.Card(ft.Container(ft.Column([ft.Text("LISTA DE MATERIAL / GASTOS", weight="bold"), ft.Text("ESTIMADO = para cotizar, no te lo descuenta. COMPRADO = ya lo compraste, ya te lo descuenta.", size=12), g_fecha, g_desc, g_monto, ft.Button("+ Agregar a la lista (Estimado)", bgcolor="blue", on_click=add_gasto), ft.Row([ft.Text("Total estimado:"), tot_est, ft.Text("Ya comprado:"), tot_comp, ft.Text("Falta:"), tot_falta]), lista_g]), padding=12)),
         ft.Card(ft.Container(ft.Column([ft.Text("DINERO PARA GASTAR QUE TE QUEDA"), en_mano, alerta, detalle_caja, ft.Text("GANANCIA REAL SI TERMINAS HOY"), gan_real, porc_real, resumen]), padding=12)),
-        ft.ElevatedButton("🗑 BORRAR ESTA CHAMBA", bgcolor="red", color="white", on_click=borrar_chamba),
+        ft.Button("🗑 BORRAR ESTA CHAMBA", bgcolor="red", color="white", on_click=borrar_chamba),
     )
     cargar_actual()
 
