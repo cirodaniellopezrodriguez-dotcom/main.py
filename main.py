@@ -33,8 +33,8 @@ def main(page: ft.Page):
         return f"${n:,.0f}"
 
     # --- Controles ---
-    rep_desde = ft.TextField(label="De fecha", keyboard_type=ft.KeyboardType.DATE, value=f"{datetime.date.today().year}-01-01")
-    rep_hasta = ft.TextField(label="A fecha", keyboard_type=ft.KeyboardType.DATE, value=hoy())
+    rep_desde = ft.TextField(label="De fecha", value=f"{datetime.date.today().year}-01-01")
+    rep_hasta = ft.TextField(label="A fecha", value=hoy())
     gan_periodo = ft.Text("Elige fechas arriba", size=22, color="green", weight="bold")
     gan_anio = ft.Text("$0", size=22, color="green", weight="bold")
     det_periodo = ft.Text("", size=12, color="grey")
@@ -42,25 +42,25 @@ def main(page: ft.Page):
 
     chips = ft.Row(wrap=True)
     cliente = ft.TextField(label="Cliente / Trabajo", hint_text="Ej: Don Juan - Pintar cuarto")
-    f_cot = ft.TextField(label="Fecha cotización", keyboard_type=ft.KeyboardType.DATE)
+    f_cot = ft.TextField(label="Fecha cotización")
     cot = ft.TextField(label="Cotización total $", keyboard_type=ft.KeyboardType.NUMBER, value="0")
     pct = ft.TextField(label="MI % DE GANANCIA", keyboard_type=ft.KeyboardType.NUMBER, value="30")
     gan_total_txt = ft.Text("$0", color="green", weight="bold")
     pres_txt = ft.Text("$0", color="blue", weight="bold")
     estado_txt = ft.Text("EN CURSO", weight="bold")
-    f_ant = ft.TextField(label="Fecha anticipo", keyboard_type=ft.KeyboardType.DATE)
+    f_ant = ft.TextField(label="Fecha anticipo")
     ant = ft.TextField(label="Anticipo $", keyboard_type=ft.KeyboardType.NUMBER, value="0")
     tot_ab_txt = ft.Text("$0", weight="bold")
     deben_txt = ft.Text("$0", color="yellow", weight="bold")
     gan_apartada_txt = ft.Text("$0", color="green", weight="bold")
     para_gastar_txt = ft.Text("$0", color="blue", weight="bold")
 
-    ab_fecha = ft.TextField(label="Fecha abono", keyboard_type=ft.KeyboardType.DATE, value=hoy())
+    ab_fecha = ft.TextField(label="Fecha abono", value=hoy())
     ab_desc = ft.TextField(label="Ej: Abono 1")
     ab_monto = ft.TextField(label="Monto $", keyboard_type=ft.KeyboardType.NUMBER)
     lista_ab = ft.Column()
 
-    g_fecha = ft.TextField(label="Fecha", keyboard_type=ft.KeyboardType.DATE, value=hoy())
+    g_fecha = ft.TextField(label="Fecha", value=hoy())
     g_desc = ft.TextField(label="Ej: Pintura")
     g_monto = ft.TextField(label="Monto estimado $", keyboard_type=ft.KeyboardType.NUMBER)
     lista_g = ft.Column()
