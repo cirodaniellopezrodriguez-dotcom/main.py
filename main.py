@@ -3,6 +3,15 @@ import json, os, datetime
 
 ARCHIVO = "chambas.json"
 
+def num(s):
+    try:
+        s = str(s or "0").replace(",", "").replace("$", "").strip()
+        if s == "" or s == "." or s == "-":
+            return 0
+        return int(float(s))
+    except:
+        return 0
+
 def cargar():
     if os.path.exists(ARCHIVO):
         try:
@@ -76,8 +85,8 @@ def main(page: ft.Page):
 
     def calc():
         c = cur()
-        cot_v = int(cot.value or 0); p = int(pct.value or 30)/100
-        ant_v = int(ant.value or 0)
+        cot_v = num(cot.value); p = num(pct.value)/100
+        ant_v = num(ant.value)
         est = sum(g["m"] for g in c["gastos"])
         comp = sum(g["m"] for g in c["gastos"] if g["comprado"])
         falta = est - comp
@@ -119,8 +128,8 @@ def main(page: ft.Page):
 
     def guardar_actual():
         c = cur()
-        c["cliente"] = cliente.value; c["cot"] = int(cot.value or 0); c["pct"] = int(pct.value or 30)
-        c["fCot"] = f_cot.value or ""; c["fAnt"] = f_ant.value or ""; c["ant"] = int(ant.value or 0)
+        c["cliente"] = cliente.value; c["cot"] = num(cot.value); c["pct"] = num(pct.value)
+        c["fCot"] = f_cot.value or ""; c["fAnt"] = f_ant.value or ""; c["ant"] = num(ant.value)
 
     def render_chips():
         chips.controls.clear()
@@ -165,11 +174,11 @@ def main(page: ft.Page):
         c=cur(); c["terminada"]=not c["terminada"]; c["fechaFin"]=hoy() if c["terminada"] else ""; calc(); render_chips()
     def add_abono(e):
         if not ab_monto.value: return
-        cur()["abonos"].append({"d":ab_desc.value or "Abono","m":int(ab_monto.value),"f":ab_fecha.value or hoy()})
+        cur()["abonos"].append({"d":ab_desc.value or "Abono","m":num(ab_monto.value),"f":ab_fecha.value or hoy()})
         ab_desc.value=""; ab_monto.value=""; render_listas(); calc()
     def add_gasto(e):
         if not g_desc.value or not g_monto.value: return
-        cur()["gastos"].append({"d":g_desc.value,"m":int(g_monto.value),"f":g_fecha.value or hoy(),"comprado":False})
+        cur()["gastos"].append({"d":g_desc.value,"m":num(g_monto.value),"f":g_fecha.value or hoy(),"comprado":False})
         g_desc.value=""; g_monto.value=""; render_listas(); calc()
     def borrar_chamba(e):
         chambas.pop(idx[0])
