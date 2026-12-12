@@ -222,4 +222,8 @@ def main(page: ft.Page):
     rep_desde.controls[1].value = f"{date.today().year}-01-01"; rep_hasta.controls[1].value = hoy()
     cargar()
 
-ft.app(main)
+if __name__ == "__main__":
+    try:
+        ft.app(main)
+    except AttributeError:
+        ft.run(main)
