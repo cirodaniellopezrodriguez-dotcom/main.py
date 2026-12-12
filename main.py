@@ -11,7 +11,6 @@ def main(page: ft.Page):
     page.scroll = "auto"
     page.padding = 16
 
-    # --- GUARDADO COMPATIBLE ---
     def cargar_datos():
         try:
             v = page.client_storage.get("trabajosV1")
@@ -33,11 +32,10 @@ def main(page: ft.Page):
     def cur():
         return chambas[idx[0]]
 
-    # --- BOTON COMPATIBLE - NO USA ElevatedButton NI TextButton ---
     def btn(texto, color, accion):
         return ft.Container(
             content=ft.Text(texto, color="white", weight="bold", size=16, text_align="center"),
-            bgcolor=color, border_radius=12, padding=14, alignment=ft.alignment.center,
+            bgcolor=color, border_radius=12, padding=14,
             on_click=accion, ink=True,
         )
     def mini(texto, accion):
@@ -45,7 +43,6 @@ def main(page: ft.Page):
             content=ft.Text(texto, color="white", weight="bold", size=14),
             bgcolor="#334155", border_radius=8, padding=8, on_click=accion, ink=True,
         )
-
     def titulo(t):
         return ft.Text(t, size=13, color="#94A3B8", weight="bold")
     def campo(titulo_txt, valor=""):
@@ -58,7 +55,7 @@ def main(page: ft.Page):
     def card(contenido, color="#1E293B"):
         return ft.Container(content=ft.Column(contenido, spacing=10), bgcolor=color, border_radius=16, padding=16)
     def box(contenido):
-        return ft.Container(content=ft.Column(contenido, spacing=4, alignment="center", horizontal_alignment="center"), bgcolor="#0F172A", border_radius=10, padding=10)
+        return ft.Container(content=ft.Column(contenido, spacing=4), bgcolor="#0F172A", border_radius=10, padding=10)
 
     f_cliente = campo("Cliente / Trabajo")
     f_fCot = campo("Fecha cotización")
@@ -92,7 +89,7 @@ def main(page: ft.Page):
     tot_falta = ft.Text("$0", color="#EAB308", weight="bold")
     en_mano = ft.Text("$0", size=32, weight="bold", color="#22C55E")
     alerta_txt = ft.Text("", weight="bold", color="white", text_align="center")
-    alerta = ft.Container(content=alerta_txt, bgcolor="#14532D", border_radius=10, padding=10, alignment=ft.alignment.center)
+    alerta = ft.Container(content=alerta_txt, bgcolor="#14532D", border_radius=10, padding=10)
     detalle_caja = ft.Text("", size=12, color="#94A3B8", text_align="center")
     gan_real = ft.Text("$0", size=32, color="#22C55E", weight="bold")
     porc_real = ft.Text("0% de ganancia real", size=18, weight="bold", color="white")
@@ -235,7 +232,6 @@ def main(page: ft.Page):
     rep_desde.controls[1].value = f"{date.today().year}-01-01"; rep_hasta.controls[1].value = hoy()
     cargar()
 
-# --- ARRANQUE COMPATIBLE CON TODAS LAS VERSIONES ---
 if __name__ == "__main__":
     if hasattr(ft, "run"):
         ft.run(main)
