@@ -5,6 +5,56 @@ from datetime import date
 def hoy():
     return date.today().isoformat()
 
+def fmt(m):
+    try:
+        m = float(m)
+    except:
+        return "$0"
+    if m == int(m):
+        return f"${m:,.0f}"
+    return f"${m:,.2f}"
+
+def fmt_input(m):
+    try:
+        m = float(m)
+    except:
+        return ""
+    if m == int(m):
+        return str(int(m))
+    return f"{m:.2f}"
+
+def num(v, defecto=0):
+    try:
+        s = str(v).strip().replace("$","").replace(" ","").replace("_","")
+        if not s:
+            return defecto
+        # Si tiene punto Y coma, el ultimo es el decimal
+        if "." in s and "," in s:
+            if s.rfind(",") > s.rfind("."):
+                # 2.093,50 -> 2093.50
+                s = s.replace(".","").replace(",",".")
+            else:
+                # 2,093.50 -> 2093.50
+                s = s.replace(",","")
+        elif "," in s:
+            partes = s.split(",")
+            # 2,093 -> miles, 2093,50 -> decimal
+            if len(partes) == 2 and len(partes[1]) == 3 and len(partes[0]) <= 3:
+                s = s.replace(",","")
+            else:
+                s = s.replace(",",".")
+        elif "." in s:
+            partes = s.split(".")
+            # 2.093 -> 2093 (punto de miles mexicano), 2093.50 -> decimal
+            if len(partes) == 2 and len(partes[1]) == 3 and len(partes[0]) <= 3 and len(partes[0]) >= 1:
+                # Si es como 2.093 o 50.500, es miles
+                # Pero si es 50.50 no entra aqui porque son 2 digitos
+                s = s.replace(".","")
+            # si no, se deja como decimal normal
+        return float(s)
+    except:
+        return defecto
+
 def main(page: ft.Page):
     page.title = "Trabajos Generales"
     page.bgcolor = "#0F172A"
@@ -99,11 +149,6 @@ def main(page: ft.Page):
     aviso_editar_gasto = ft.Text("", size=12, color="#FBBF24", weight="bold")
     aviso_editar_abono = ft.Text("", size=12, color="#FBBF24", weight="bold")
 
-    def num(v, defecto=0):
-        try:
-            return float(str(v).replace(",","").replace("$","") or defecto)
-        except:
-            return defecto
     def guardar_campos():
         c = cur()
         c["cliente"] = f_cliente.controls[1].value
@@ -116,11 +161,11 @@ def main(page: ft.Page):
     def cargar():
         c = cur()
         f_cliente.controls[1].value = c["cliente"]
-        f_cot.controls[1].value = str(int(c["cot"])) if c["cot"] else ""
-        f_pct.controls[1].value = str(int(c["pct"]))
+        f_cot.controls[1].value = fmt_input(c["cot"]) if c["cot"] else ""
+        f_pct.controls[1].value = fmt_input(c["pct"])
         f_fCot.controls[1].value = c["fCot"]
         f_fAnt.controls[1].value = c["fAnt"]
-        f_ant.controls[1].value = str(int(c["ant"])) if c["ant"] else ""
+        f_ant.controls[1].value = fmt_input(c["ant"]) if c["ant"] else ""
         calc()
         page.update()
 
@@ -134,16 +179,16 @@ def main(page: ft.Page):
         ta = ant + sum(a["m"] for a in c["abonos"])
         ganT = cot*p; pres = cot-ganT
         ganAp = ta*p; para = ta-ganAp
-        ganR = cot-comp; porc = round(ganR/cot*100) if cot else 0
+        ganR = cot-comp; porc = round(ganR/cot*100, 2) if cot else 0
         enM = para-comp
-        gan_total.value = f"${ganT:,.0f}"; pres_gastar.value = f"${pres:,.0f}"
+        gan_total.value = fmt(ganT); pres_gastar.value = fmt(pres)
         estado_txt.value = f"TERMINADA el {c['fechaFin']}" if c["terminada"] else "EN CURSO"
-        tot_ab.value = f"${ta:,.0f}"; deben.value = f"${cot-ta:,.0f}"
-        gan_apart.value = f"${ganAp:,.0f}"; para_gastar.value = f"${para:,.0f}"
-        tot_est.value = f"${est:,.0f}"; tot_comp.value = f"${comp:,.0f}"; tot_falta.value = f"${falta:,.0f}"
-        en_mano.value = f"${enM:,.0f}"; gan_real.value = f"${ganR:,.0f}"; porc_real.value = f"{porc}% de ganancia real"
-        resumen.value = f"Cotizado ${cot:,.0f} - Ya comprado ${comp:,.0f} = Si terminas hoy ganas ${ganR:,.0f}"
-        detalle_caja.value = f"Para gastar tienes ${para:,.0f} - Ya compraste ${comp:,.0f} = Te queda ${enM:,.0f}. Te falta por comprar ${falta:,.0f}. Tu ganancia apartada ${ganAp:,.0f} NO se toca."
+        tot_ab.value = fmt(ta); deben.value = fmt(cot-ta)
+        gan_apart.value = fmt(ganAp); para_gastar.value = fmt(para)
+        tot_est.value = fmt(est); tot_comp.value = fmt(comp); tot_falta.value = fmt(falta)
+        en_mano.value = fmt(enM); gan_real.value = fmt(ganR); porc_real.value = f"{porc}% de ganancia real"
+        resumen.value = f"Cotizado {fmt(cot)} - Ya comprado {fmt(comp)} = Si terminas hoy ganas {fmt(ganR)}"
+        detalle_caja.value = f"Para gastar tienes {fmt(para)} - Ya compraste {fmt(comp)} = Te queda {fmt(enM)}. Te falta por comprar {fmt(falta)}. Tu ganancia apartada {fmt(ganAp)} NO se toca."
         if enM < 0:
             en_mano.color = "#EF4444"; alerta.bgcolor = "#450A0A"; alerta_txt.value = "YA TE ACABASTE LO PARA GASTAR - PIDE ABONO YA"
         elif para>0 and enM <= para*0.2:
@@ -159,9 +204,9 @@ def main(page: ft.Page):
             g = (ch["cot"] or 0) - sum(x["m"] for x in ch["gastos"] if x["comprado"])
             if f.startswith(str(anio)): totA+=g; cntA+=1
             if desde and hasta and desde <= f <= hasta: totP+=g; cntP+=1
-        gan_periodo.value = f"${totP:,.0f}" if desde and hasta else "Elige fechas arriba"
+        gan_periodo.value = fmt(totP) if desde and hasta else "Elige fechas arriba"
         det_periodo.value = f"{cntP} chambas terminadas del {desde} al {hasta}" if desde and hasta else ""
-        gan_anio.value = f"${totA:,.0f}"; det_anio.value = f"{cntA} chambas terminadas en {anio}"
+        gan_anio.value = fmt(totA); det_anio.value = f"{cntA} chambas terminadas en {anio}"
         lista_chambas.controls.clear()
         for i,ch in enumerate(chambas):
             cc = sum(g["m"] for g in ch["gastos"] if g["comprado"])
@@ -169,7 +214,7 @@ def main(page: ft.Page):
             par = ta2 - ta2*(ch["pct"]/100); queda = par-cc
             col = "#22C55E" if i==idx[0] else "#334155"
             def cambiar(e, ii=i): idx[0]=ii; cargar()
-            lista_chambas.controls.append(ft.Container(content=ft.Text(f"{ch['cliente'] or ch['nombre']} - ${queda:,.0f} para gastar", color="white"), bgcolor=col, border_radius=10, padding=10, on_click=cambiar, ink=True))
+            lista_chambas.controls.append(ft.Container(content=ft.Text(f"{ch['cliente'] or ch['nombre']} - {fmt(queda)} para gastar", color="white"), bgcolor=col, border_radius=10, padding=10, on_click=cambiar, ink=True))
         lista_gastos.controls.clear()
         for i,g in enumerate(c["gastos"]):
             def tog(e, ii=i):
@@ -179,13 +224,13 @@ def main(page: ft.Page):
                 gg = c["gastos"].pop(ii)
                 f_gFecha.controls[1].value = gg["f"]
                 f_gDesc.controls[1].value = gg["d"]
-                f_gMonto.controls[1].value = str(int(gg["m"]))
+                f_gMonto.controls[1].value = fmt_input(gg["m"])
                 aviso_editar_gasto.value = f"EDITANDO: {gg['d']} - Corrige el monto arriba y vuelve a darle + Agregar"
                 calc()
             lista_gastos.controls.append(ft.Container(content=ft.Column([
                 ft.Row([
                     ft.Text(f"{g['f']} - {g['d']} {'COMPRADO' if g['comprado'] else 'ESTIMADO'}", color="white", expand=True),
-                    ft.Text(f"${g['m']:,.0f}", weight="bold", color="white"),
+                    ft.Text(fmt(g["m"]), weight="bold", color="white"),
                 ]),
                 ft.Row([
                     mini("Ya lo compre" if not g["comprado"] else "Regresar", tog, "#38BDF8"),
@@ -200,13 +245,13 @@ def main(page: ft.Page):
                 aa = c["abonos"].pop(ii)
                 f_abFecha.controls[1].value = aa["f"]
                 f_abDesc.controls[1].value = aa["d"]
-                f_abMonto.controls[1].value = str(int(aa["m"]))
+                f_abMonto.controls[1].value = fmt_input(aa["m"])
                 aviso_editar_abono.value = f"EDITANDO: {aa['d']} - Corrige arriba y vuelve a darle + Agregar abono"
                 calc()
             lista_abonos.controls.append(ft.Container(content=ft.Column([
                 ft.Row([
                     ft.Text(f"{a['f']} - {a['d']}", color="white", expand=True),
-                    ft.Text(f"${a['m']:,.0f}", weight="bold", color="white"),
+                    ft.Text(fmt(a["m"]), weight="bold", color="white"),
                 ]),
                 ft.Row([
                     mini("Editar", editar_ab, "#F59E0B"),
