@@ -53,6 +53,30 @@ def num(v, defecto=0):
         return defecto
 
 
+def monto_comprado_gasto(g):
+    total = num(g.get("m", 0), 0)
+    if "gastado" in g and g["gastado"] is not None:
+        val = num(g.get("gastado", 0), 0)
+        return max(0.0, min(val, total)) if total > 0 else max(0.0, val)
+    return total if g.get("comprado") else 0.0
+
+
+def normalizar_gasto(g):
+    total = num(g.get("m", 0), 0)
+    if "gastado" in g and g["gastado"] is not None:
+        gastado = num(g.get("gastado", 0), 0)
+    else:
+        gastado = total if g.get("comprado") else 0.0
+    comprado = bool(g.get("comprado")) or (total > 0 and gastado >= total - 1e-9)
+    return {
+        "d": g.get("d", ""),
+        "m": total,
+        "gastado": gastado,
+        "f": g.get("f", hoy()),
+        "comprado": comprado,
+    }
+
+
 def chambas_iniciales():
     return [
         {
@@ -64,16 +88,16 @@ def chambas_iniciales():
             "fAnt": "02/12/2026",
             "ant": 46600,
             "gastos": [
-                {"d": "Fabricacion de espiroducto", "m": 12675.47, "f": "2026-12-11", "comprado": True},
-                {"d": "Transporte tinypack", "m": 2093.38, "f": "2026-12-11", "comprado": True},
-                {"d": "Gasolina", "m": 500, "f": "2026-12-11", "comprado": True},
-                {"d": "Soporteria", "m": 2000, "f": "2026-12-11", "comprado": False},
-                {"d": "Andamios", "m": 800, "f": "2026-12-11", "comprado": False},
-                {"d": "Pijas", "m": 300, "f": "2026-12-11", "comprado": False},
-                {"d": "Discos de corte", "m": 50, "f": "2026-12-11", "comprado": False},
-                {"d": "Seguro social", "m": 2500, "f": "2026-12-11", "comprado": False},
-                {"d": "Ayudante", "m": 2500, "f": "2026-12-11", "comprado": False},
-                {"d": "Equipo de seguridad", "m": 3000, "f": "2026-12-11", "comprado": False},
+                {"d": "Fabricacion de espiroducto", "m": 12675.47, "gastado": 12675.47, "f": "2026-12-11", "comprado": True},
+                {"d": "Transporte tinypack", "m": 2093.38, "gastado": 2093.38, "f": "2026-12-11", "comprado": True},
+                {"d": "Gasolina", "m": 500, "gastado": 500, "f": "2026-12-11", "comprado": True},
+                {"d": "Soporteria", "m": 2000, "gastado": 0, "f": "2026-12-11", "comprado": False},
+                {"d": "Andamios", "m": 800, "gastado": 0, "f": "2026-12-11", "comprado": False},
+                {"d": "Pijas", "m": 300, "gastado": 0, "f": "2026-12-11", "comprado": False},
+                {"d": "Discos de corte", "m": 50, "gastado": 0, "f": "2026-12-11", "comprado": False},
+                {"d": "Seguro social", "m": 2500, "gastado": 0, "f": "2026-12-11", "comprado": False},
+                {"d": "Ayudante", "m": 2500, "gastado": 0, "f": "2026-12-11", "comprado": False},
+                {"d": "Equipo de seguridad", "m": 3000, "gastado": 0, "f": "2026-12-11", "comprado": False},
             ],
             "abonos": [],
             "terminada": False,
@@ -88,12 +112,12 @@ def chambas_iniciales():
             "fAnt": "22/11/2026",
             "ant": 35000,
             "gastos": [
-                {"d": "Lamina galvanizada", "m": 7000, "f": "2026-12-11", "comprado": True},
-                {"d": "Difusores", "m": 12600, "f": "2026-12-11", "comprado": True},
-                {"d": "Flexibles", "m": 2500, "f": "2026-12-11", "comprado": True},
-                {"d": "Sinchos", "m": 200, "f": "2026-12-11", "comprado": True},
-                {"d": "Gasolina", "m": 500, "f": "2026-12-11", "comprado": True},
-                {"d": "Fibra de vidrio", "m": 1450, "f": "2026-12-13", "comprado": True},
+                {"d": "Lamina galvanizada", "m": 7000, "gastado": 7000, "f": "2026-12-11", "comprado": True},
+                {"d": "Difusores", "m": 12600, "gastado": 12600, "f": "2026-12-11", "comprado": True},
+                {"d": "Flexibles", "m": 2500, "gastado": 2500, "f": "2026-12-11", "comprado": True},
+                {"d": "Sinchos", "m": 200, "gastado": 200, "f": "2026-12-11", "comprado": True},
+                {"d": "Gasolina", "m": 500, "gastado": 500, "f": "2026-12-11", "comprado": True},
+                {"d": "Fibra de vidrio", "m": 1450, "gastado": 1450, "f": "2026-12-13", "comprado": True},
             ],
             "abonos": [],
             "terminada": False,
@@ -129,7 +153,7 @@ def rutas_posibles():
 
 
 def main(page: ft.Page):
-    page.title = "Trabajos Generales"
+    page.title = "Contabilidad Trabajos"
     page.bgcolor = "#0F172A"
     page.scroll = "auto"
     page.padding = 16
@@ -140,6 +164,25 @@ def main(page: ft.Page):
         color="#94A3B8",
     )
 
+    def normalizar_chambas(lista):
+        out = []
+        for i, ch in enumerate(lista):
+            gastos_limpios = [normalizar_gasto(x) for x in ch.get("gastos", [])]
+            item = dict(ch)
+            item.setdefault("nombre", f"Chamba {i + 1}")
+            item.setdefault("cliente", "")
+            item.setdefault("cot", 0)
+            item.setdefault("pct", 30)
+            item.setdefault("fCot", "")
+            item.setdefault("fAnt", "")
+            item.setdefault("ant", 0)
+            item.setdefault("abonos", [])
+            item.setdefault("terminada", False)
+            item.setdefault("fechaFin", "")
+            item["gastos"] = gastos_limpios
+            out.append(item)
+        return out
+
     def cargar_datos():
         for ruta in rutas_posibles():
             try:
@@ -147,7 +190,7 @@ def main(page: ft.Page):
                     with open(ruta, "r", encoding="utf-8") as f:
                         data = json.load(f)
                         if isinstance(data, list) and len(data) > 0:
-                            return data
+                            return normalizar_chambas(data)
             except Exception:
                 pass
         try:
@@ -155,7 +198,7 @@ def main(page: ft.Page):
             if v:
                 data = json.loads(v) if isinstance(v, str) else v
                 if isinstance(data, list) and len(data) > 0:
-                    return data
+                    return normalizar_chambas(data)
         except Exception:
             pass
         return []
@@ -204,9 +247,9 @@ def main(page: ft.Page):
             ink=True,
         )
 
-    def mini(texto, accion, color="#334155"):
+    def mini(texto, accion, color="#334155", color_texto="white"):
         return ft.Container(
-            content=ft.Text(texto, color="white", weight="bold", size=13),
+            content=ft.Text(texto, color=color_texto, weight="bold", size=13),
             bgcolor=color,
             border_radius=8,
             padding=8,
@@ -256,7 +299,7 @@ def main(page: ft.Page):
     f_abMonto = campo("Monto $", tipo_teclado=ft.KeyboardType.NUMBER)
     f_gFecha = campo("Fecha gasto", tipo_teclado=ft.KeyboardType.NUMBER)
     f_gDesc = campo("Ej: Pintura", tipo_teclado=ft.KeyboardType.TEXT)
-    f_gMonto = campo("Monto estimado $", tipo_teclado=ft.KeyboardType.NUMBER)
+    f_gMonto = campo("Monto estimado total $", tipo_teclado=ft.KeyboardType.NUMBER)
     rep_desde = campo("De fecha", tipo_teclado=ft.KeyboardType.NUMBER)
     rep_hasta = campo("A fecha", tipo_teclado=ft.KeyboardType.NUMBER)
 
@@ -282,7 +325,7 @@ def main(page: ft.Page):
     gan_real = ft.Text("$0", size=32, color="#22C55E", weight="bold")
     porc_real = ft.Text("0% de ganancia real", size=18, weight="bold", color="white")
     resumen = ft.Text("", size=12, color="#94A3B8", text_align="center")
-    lista_gastos = ft.Column(spacing=6)
+    lista_gastos = ft.Column(spacing=8)
     lista_abonos = ft.Column(spacing=6)
     aviso_editar_gasto = ft.Text("", size=12, color="#FBBF24", weight="bold")
     aviso_editar_abono = ft.Text("", size=12, color="#FBBF24", weight="bold")
@@ -314,8 +357,8 @@ def main(page: ft.Page):
         cot = c["cot"]
         p = c["pct"] / 100
         ant = c["ant"]
-        est = sum(g["m"] for g in c["gastos"])
-        comp = sum(g["m"] for g in c["gastos"] if g["comprado"])
+        est = sum(num(g.get("m", 0), 0) for g in c["gastos"])
+        comp = sum(monto_comprado_gasto(g) for g in c["gastos"])
         falta = est - comp
         ta = ant + sum(a["m"] for a in c["abonos"])
         ganT = cot * p
@@ -374,7 +417,8 @@ def main(page: ft.Page):
             f = ch.get("fechaFin") or ch.get("fCot")
             if not f:
                 continue
-            g = (ch.get("cot") or 0) - sum(x["m"] for x in ch.get("gastos", []) if x.get("comprado"))
+            g_comp = sum(monto_comprado_gasto(x) for x in ch.get("gastos", []))
+            g = (ch.get("cot") or 0) - g_comp
             if f.startswith(str(anio)):
                 totA += g
                 cntA += 1
@@ -389,7 +433,7 @@ def main(page: ft.Page):
 
         lista_chambas.controls.clear()
         for i, ch in enumerate(chambas):
-            cc = sum(g["m"] for g in ch.get("gastos", []) if g.get("comprado"))
+            cc = sum(monto_comprado_gasto(g) for g in ch.get("gastos", []))
             ta2 = ch.get("ant", 0) + sum(a["m"] for a in ch.get("abonos", []))
             par = ta2 - ta2 * (ch.get("pct", 30) / 100)
             queda = par - cc
@@ -416,9 +460,46 @@ def main(page: ft.Page):
 
         lista_gastos.controls.clear()
         for i, g in enumerate(c["gastos"]):
+            total_g = num(g.get("m", 0), 0)
+            gastado_g = monto_comprado_gasto(g)
+            restante_g = max(0.0, total_g - gastado_g)
+            completo_g = total_g > 0 and gastado_g >= total_g - 1e-9
+            parcial_g = (not completo_g) and (not g.get("comprado")) and (gastado_g > 0)
+
+            tf_parcial = ft.TextField(
+                hint_text="Monto a gastar ahorita $",
+                value=fmt_input(restante_g) if restante_g > 0 else "",
+                bgcolor="white",
+                color="black",
+                border_radius=8,
+                content_padding=8,
+                keyboard_type=ft.KeyboardType.NUMBER,
+                expand=True,
+            )
+
+            def aplicar_parcial(e, ii=i, campo_p=tf_parcial):
+                gg = c["gastos"][ii]
+                tot_item = num(gg.get("m", 0), 0)
+                actual_g = monto_comprado_gasto(gg)
+                abono_parcial = num(campo_p.value, 0)
+                if abono_parcial <= 0:
+                    return
+                nuevo_gastado = min(tot_item, actual_g + abono_parcial) if tot_item > 0 else actual_g + abono_parcial
+                gg["gastado"] = nuevo_gastado
+                gg["comprado"] = bool(tot_item > 0 and nuevo_gastado >= tot_item - 1e-9)
+                calc()
+
             def tog(e, ii=i):
                 gg = c["gastos"][ii]
-                gg["comprado"] = not gg["comprado"]
+                tot_item = num(gg.get("m", 0), 0)
+                actual_g = monto_comprado_gasto(gg)
+                esta_comprado = bool(gg.get("comprado")) or (tot_item > 0 and actual_g >= tot_item - 1e-9)
+                if esta_comprado:
+                    gg["comprado"] = False
+                    gg["gastado"] = 0.0
+                else:
+                    gg["comprado"] = True
+                    gg["gastado"] = tot_item
                 calc()
 
             def borrar_g(e, ii=i):
@@ -433,36 +514,57 @@ def main(page: ft.Page):
                 aviso_editar_gasto.value = f"EDITANDO: {gg['d']} - Corrige el monto arriba y vuelve a darle + Agregar"
                 calc()
 
+            color_texto_compra = "white"
             if sin_dinero_compras:
                 texto_compra = "Sin saldo"
                 color_compra = "#EF4444"
-            elif g["comprado"]:
+            elif completo_g or g.get("comprado"):
                 texto_compra = "Comprado"
                 color_compra = "#38BDF8"
+            elif parcial_g:
+                texto_compra = "En uso"
+                color_compra = "#EAB308"
+                color_texto_compra = "black"
             else:
                 texto_compra = "Comprar"
                 color_compra = "#22C55E"
+
+            if completo_g or g.get("comprado"):
+                etiqueta_estado = "COMPRADO"
+            elif parcial_g:
+                etiqueta_estado = f"PARCIAL ({fmt(gastado_g)}/{fmt(total_g)})"
+            else:
+                etiqueta_estado = "ESTIMADO"
 
             lista_gastos.controls.append(
                 ft.Container(
                     content=ft.Column([
                         ft.Row([
                             ft.Text(
-                                f"{g['f']} - {g['d']} {'COMPRADO' if g['comprado'] else 'ESTIMADO'}",
+                                f"{g['f']} - {g['d']} [{etiqueta_estado}]",
                                 color="white",
                                 expand=True,
                             ),
-                            ft.Text(fmt(g["m"]), weight="bold", color="white"),
+                            ft.Text(fmt(total_g), weight="bold", color="white"),
                         ]),
+                        ft.Text(
+                            f"Gastado: {fmt(gastado_g)}  |  Falta de este material: {fmt(restante_g)}",
+                            size=12,
+                            color="#94A3B8",
+                        ),
                         ft.Row([
-                            mini(texto_compra, tog, color_compra),
+                            tf_parcial,
+                            mini("Abonar gasto", aplicar_parcial, "#0284C7"),
+                        ], spacing=6),
+                        ft.Row([
+                            mini(texto_compra, tog, color_compra, color_texto_compra),
                             mini("Editar", editar_g, "#F59E0B"),
                             mini("X", borrar_g, "#EF4444"),
                         ], spacing=6),
-                    ]),
+                    ], spacing=6),
                     bgcolor="#0F172A",
                     border_radius=10,
-                    padding=8,
+                    padding=10,
                 )
             )
 
@@ -522,6 +624,7 @@ def main(page: ft.Page):
         cur()["gastos"].append({
             "d": f_gDesc.controls[1].value,
             "m": m,
+            "gastado": 0.0,
             "f": f_gFecha.controls[1].value or hoy(),
             "comprado": False,
         })
@@ -553,7 +656,7 @@ def main(page: ft.Page):
         tf.controls[1].on_change = calc
 
     page.add(
-        ft.Text("TRABAJOS GENERALES", size=20, weight="bold", color="white"),
+        ft.Text("CONTABILIDAD TRABAJOS", size=20, weight="bold", color="white"),
         estado_guardado,
         card([
             ft.Text("MIS GANANCIAS GENERALES", weight="bold", color="white"),
@@ -598,7 +701,7 @@ def main(page: ft.Page):
         card([
             ft.Text("LISTA DE MATERIAL / GASTOS", weight="bold", color="white"),
             ft.Text(
-                "ESTIMADO = para cotizar, no te lo descuenta. COMPRADO = ya lo compraste, ya te lo descuenta.",
+                "ESTIMADO = para cotizar, no te lo descuenta. ABONAR GASTO = anota cuanto vas gastando ahorita de ese material; al completar el total pasa a COMPRADO.",
                 size=12,
                 color="#94A3B8",
             ),
