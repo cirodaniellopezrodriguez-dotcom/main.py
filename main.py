@@ -1,9 +1,6 @@
 import flet as ft
 import json
-import os
 from datetime import date
-
-ARCHIVO_DATOS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "trabajos_contaduria.json")
 
 
 def hoy():
@@ -78,23 +75,12 @@ def main(page: ft.Page):
     page.padding = 16
 
     estado_guardado = ft.Text(
-        f"Guardado en: {ARCHIVO_DATOS}",
+        "Guardado automático activo en la app",
         size=11,
-        color="#94A3B8",
+        color="#22C55E",
     )
 
     def cargar_datos():
-        # 1. Intentar leer desde archivo JSON en disco (más seguro y persistente)
-        try:
-            if os.path.exists(ARCHIVO_DATOS):
-                with open(ARCHIVO_DATOS, "r", encoding="utf-8") as f:
-                    data = json.load(f)
-                    if isinstance(data, list) and len(data) > 0:
-                        return data
-        except Exception as ex:
-            print("Error leyendo JSON:", ex)
-
-        # 2. Respaldo desde client_storage si existiera
         try:
             v = page.client_storage.get("trabajosV1")
             if v:
@@ -102,30 +88,18 @@ def main(page: ft.Page):
                 if isinstance(data, list) and len(data) > 0:
                     return data
         except Exception as ex:
-            print("Error leyendo client_storage:", ex)
-
+            print("Error cargando datos:", ex)
         return []
 
     def guardar_datos():
-        payload = json.dumps(chambas, ensure_ascii=False, indent=2)
-        ok_disco = False
         try:
-            with open(ARCHIVO_DATOS, "w", encoding="utf-8") as f:
-                f.write(payload)
-            ok_disco = True
-        except Exception as ex:
-            print("Error guardando JSON:", ex)
-
-        try:
+            payload = json.dumps(chambas, ensure_ascii=False)
             page.client_storage.set("trabajosV1", payload)
-        except Exception:
-            pass
-
-        if ok_disco:
-            estado_guardado.value = f"Guardado seguro en disco ({hoy()})"
+            estado_guardado.value = f"Guardado automático activo ({hoy()})"
             estado_guardado.color = "#22C55E"
-        else:
-            estado_guardado.value = "Aviso: no se pudo escribir archivo en disco"
+        except Exception as ex:
+            print("Error guardando datos:", ex)
+            estado_guardado.value = "Aviso al guardar en memoria"
             estado_guardado.color = "#F59E0B"
 
     chambas = cargar_datos()
@@ -189,7 +163,6 @@ def main(page: ft.Page):
             padding=10,
         )
 
-    # Campos con teclado adecuado: TEXT para escritura, NUMBER para precios, porcentajes y fechas
     f_cliente = campo("Cliente / Trabajo", tipo_teclado=ft.KeyboardType.TEXT)
     f_fCot = campo("Fecha cotización", tipo_teclado=ft.KeyboardType.NUMBER)
     f_cot = campo("Cotización total $", tipo_teclado=ft.KeyboardType.NUMBER)
