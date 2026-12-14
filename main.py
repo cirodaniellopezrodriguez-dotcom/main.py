@@ -64,7 +64,7 @@ def chambas_iniciales():
             "fAnt": "02/12/2026",
             "ant": 46600,
             "gastos": [
-                {"d": "Fabricación de espiroducto", "m": 12675.47, "f": "2026-12-11", "comprado": True},
+                {"d": "Fabricacion de espiroducto", "m": 12675.47, "f": "2026-12-11", "comprado": True},
                 {"d": "Transporte tinypack", "m": 2093.38, "f": "2026-12-11", "comprado": True},
                 {"d": "Gasolina", "m": 500, "f": "2026-12-11", "comprado": True},
                 {"d": "Soporteria", "m": 2000, "f": "2026-12-11", "comprado": False},
@@ -118,13 +118,12 @@ def chamba_vacia(numero=1):
     }
 
 
-def rutas_posibles_archivo():
+def rutas_posibles():
     rutas = []
-    for env_var in ("FLET_APP_STORAGE_DATA", "HOME", "TMPDIR", "TEMP"):
-        base = os.environ.get(env_var)
+    for k in ("FLET_APP_STORAGE_DATA", "HOME", "TMPDIR", "TEMP"):
+        base = os.environ.get(k)
         if base:
             rutas.append(os.path.join(base, "trabajos_respaldo.json"))
-    rutas.append("/sdcard/Download/trabajos_respaldo.json")
     rutas.append("trabajos_respaldo.json")
     return rutas
 
@@ -142,7 +141,7 @@ def main(page: ft.Page):
     )
 
     def cargar_datos():
-        for ruta in rutas_posibles_archivo():
+        for ruta in rutas_posibles():
             try:
                 if ruta and os.path.exists(ruta):
                     with open(ruta, "r", encoding="utf-8") as f:
@@ -151,7 +150,6 @@ def main(page: ft.Page):
                             return data
             except Exception:
                 pass
-
         try:
             v = page.client_storage.get("trabajosV1")
             if v:
@@ -160,33 +158,26 @@ def main(page: ft.Page):
                     return data
         except Exception:
             pass
-
         return []
 
     def guardar_datos():
         payload = json.dumps(chambas, ensure_ascii=False, indent=2)
-        guardado_ok = False
-
-        for ruta in rutas_posibles_archivo():
+        ok = False
+        for ruta in rutas_posibles():
             try:
-                carpeta = os.path.dirname(ruta)
-                if carpeta:
-                    os.makedirs(carpeta, exist_ok=True)
                 with open(ruta, "w", encoding="utf-8") as f:
                     f.write(payload)
-                guardado_ok = True
+                ok = True
                 break
             except Exception:
                 pass
-
         try:
             page.client_storage.set("trabajosV1", payload)
-            guardado_ok = True
+            ok = True
         except Exception:
             pass
-
-        if guardado_ok:
-            estado_guardado.value = f"Guardado automático activo ({hoy()})"
+        if ok:
+            estado_guardado.value = f"Guardado automatico activo ({hoy()})"
             estado_guardado.color = "#22C55E"
         else:
             estado_guardado.value = "Aviso al guardar en memoria"
@@ -255,13 +246,13 @@ def main(page: ft.Page):
         )
 
     f_cliente = campo("Cliente / Trabajo", tipo_teclado=ft.KeyboardType.TEXT)
-    f_fCot = campo("Fecha cotización", tipo_teclado=ft.KeyboardType.NUMBER)
-    f_cot = campo("Cotización total $", tipo_teclado=ft.KeyboardType.NUMBER)
+    f_fCot = campo("Fecha cotizacion", tipo_teclado=ft.KeyboardType.NUMBER)
+    f_cot = campo("Cotizacion total $", tipo_teclado=ft.KeyboardType.NUMBER)
     f_pct = campo("MI % DE GANANCIA", tipo_teclado=ft.KeyboardType.NUMBER)
     f_fAnt = campo("Fecha anticipo", tipo_teclado=ft.KeyboardType.NUMBER)
     f_ant = campo("Anticipo $", tipo_teclado=ft.KeyboardType.NUMBER)
     f_abFecha = campo("Fecha abono", tipo_teclado=ft.KeyboardType.NUMBER)
-    f_abDesc = campo("Descripción abono", tipo_teclado=ft.KeyboardType.TEXT)
+    f_abDesc = campo("Descripcion abono", tipo_teclado=ft.KeyboardType.TEXT)
     f_abMonto = campo("Monto $", tipo_teclado=ft.KeyboardType.NUMBER)
     f_gFecha = campo("Fecha gasto", tipo_teclado=ft.KeyboardType.NUMBER)
     f_gDesc = campo("Ej: Pintura", tipo_teclado=ft.KeyboardType.TEXT)
@@ -486,4 +477,164 @@ def main(page: ft.Page):
                 f_abFecha.controls[1].value = aa["f"]
                 f_abDesc.controls[1].value = aa["d"]
                 f_abMonto.controls[1].value = fmt_input(aa["m"])
-                aviso_editar_abono.value = f"EDITANDO: {aa['d']} - Corrige arriba y
+                aviso_editar_abono.value = f"EDITANDO: {aa['d']} - Corrige arriba y vuelve a darle + Agregar abono"
+                calc()
+
+            lista_abonos.controls.append(
+                ft.Container(
+                    content=ft.Column([
+                        ft.Row([
+                            ft.Text(f"{a['f']} - {a['d']}", color="white", expand=True),
+                            ft.Text(fmt(a["m"]), weight="bold", color="white"),
+                        ]),
+                        ft.Row([
+                            mini("Editar", editar_ab, "#F59E0B"),
+                            mini("X", bor_a, "#EF4444"),
+                        ], spacing=6),
+                    ]),
+                    bgcolor="#0F172A",
+                    border_radius=10,
+                    padding=8,
+                )
+            )
+
+        guardar_datos()
+        page.update()
+
+    def add_abono(e):
+        m = num(f_abMonto.controls[1].value, 0)
+        if not m:
+            return
+        cur()["abonos"].append({
+            "d": f_abDesc.controls[1].value or "Abono",
+            "m": m,
+            "f": f_abFecha.controls[1].value or hoy(),
+        })
+        f_abDesc.controls[1].value = ""
+        f_abMonto.controls[1].value = ""
+        aviso_editar_abono.value = ""
+        calc()
+
+    def add_gasto(e):
+        m = num(f_gMonto.controls[1].value, 0)
+        if not m or not f_gDesc.controls[1].value:
+            return
+        cur()["gastos"].append({
+            "d": f_gDesc.controls[1].value,
+            "m": m,
+            "f": f_gFecha.controls[1].value or hoy(),
+            "comprado": False,
+        })
+        f_gDesc.controls[1].value = ""
+        f_gMonto.controls[1].value = ""
+        aviso_editar_gasto.value = ""
+        calc()
+
+    def nueva_chamba(e):
+        guardar_campos()
+        chambas.append(chamba_vacia(len(chambas) + 1))
+        idx[0] = len(chambas) - 1
+        cargar()
+
+    def terminar(e):
+        c = cur()
+        c["terminada"] = not c["terminada"]
+        c["fechaFin"] = hoy() if c["terminada"] else ""
+        calc()
+
+    def borrar(e):
+        chambas.pop(idx[0])
+        if not chambas:
+            chambas.append(chamba_vacia(1))
+        idx[0] = 0
+        cargar()
+
+    for tf in [f_cliente, f_fCot, f_cot, f_pct, f_fAnt, f_ant, rep_desde, rep_hasta]:
+        tf.controls[1].on_change = calc
+
+    page.add(
+        ft.Text("TRABAJOS GENERALES", size=20, weight="bold", color="white"),
+        estado_guardado,
+        card([
+            ft.Text("MIS GANANCIAS GENERALES", weight="bold", color="white"),
+            rep_desde,
+            rep_hasta,
+            box([ft.Text("GANASTE EN ESE PERIODO", size=12, color="#94A3B8"), gan_periodo, det_periodo]),
+            box([ft.Text(f"EN ESTE ANO {date.today().year} HAS GANADO", size=12, color="#94A3B8"), gan_anio, det_anio]),
+        ], "#312E81"),
+        card([
+            ft.Text("ELIGE CHAMBA:", weight="bold", color="white"),
+            lista_chambas,
+            btn("+ AGREGAR OTRA CHAMBA", "#A855F7", nueva_chamba),
+        ]),
+        card([
+            f_cliente,
+            f_fCot,
+            f_cot,
+            f_pct,
+            box([
+                ft.Row([ft.Text("Mi ganancia si termino: ", color="white"), gan_total]),
+                ft.Row([ft.Text("Presupuesto para gastar: ", color="white"), pres_gastar]),
+                ft.Row([ft.Text("Estado: ", color="white"), estado_txt]),
+                btn("Cambiar a Terminada / En curso", "#22C55E", terminar),
+            ]),
+            f_fAnt,
+            f_ant,
+            ft.Row([ft.Text("Total cobrado: ", color="#94A3B8"), tot_ab, ft.Text("  Te deben: ", color="#94A3B8"), deben]),
+            box([
+                ft.Row([ft.Text("Tu ganancia apartada: ", color="white"), gan_apart]),
+                ft.Row([ft.Text("Para gastar: ", color="white"), para_gastar]),
+            ]),
+        ]),
+        card([
+            ft.Text("ABONOS", weight="bold", color="white"),
+            aviso_editar_abono,
+            f_abFecha,
+            f_abDesc,
+            f_abMonto,
+            btn("+ Agregar abono", "#F59E0B", add_abono),
+            lista_abonos,
+        ]),
+        card([
+            ft.Text("LISTA DE MATERIAL / GASTOS", weight="bold", color="white"),
+            ft.Text(
+                "ESTIMADO = para cotizar, no te lo descuenta. COMPRADO = ya lo compraste, ya te lo descuenta.",
+                size=12,
+                color="#94A3B8",
+            ),
+            aviso_editar_gasto,
+            f_gFecha,
+            f_gDesc,
+            f_gMonto,
+            btn("+ Agregar a la lista (Estimado)", "#38BDF8", add_gasto),
+            box([ft.Row([ft.Text("Total estimado: ", color="white"), tot_est, ft.Text("  Ya comprado: ", color="white"), tot_comp, ft.Text("  Falta: ", color="white"), tot_falta])]),
+            lista_gastos,
+        ]),
+        card([
+            ft.Text("DINERO PARA GASTAR QUE TE QUEDA", size=12, color="#94A3B8", text_align="center"),
+            en_mano,
+            alerta,
+            detalle_caja,
+            ft.Divider(),
+            ft.Text("GANANCIA REAL SI TERMINAS HOY (Cotizacion - Lo comprado)", size=12, color="#94A3B8", text_align="center"),
+            gan_real,
+            porc_real,
+            resumen,
+        ]),
+        btn("BORRAR ESTA CHAMBA", "#EF4444", borrar),
+    )
+
+    f_abFecha.controls[1].value = hoy()
+    f_gFecha.controls[1].value = hoy()
+    rep_desde.controls[1].value = f"{date.today().year}-01-01"
+    rep_hasta.controls[1].value = hoy()
+    cargar()
+
+
+if __name__ == "__main__":
+    if hasattr(ft, "run"):
+        ft.run(main)
+    elif hasattr(ft, "app"):
+        ft.app(main)
+    else:
+        ft.main(main)
