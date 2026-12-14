@@ -53,6 +53,55 @@ def num(v, defecto=0):
         return defecto
 
 
+def chambas_iniciales():
+    return [
+        {
+            "nombre": "Chamba 1",
+            "cliente": "Arq Alejandro/SRS/ espiroducto",
+            "cot": 65632.8,
+            "pct": 30,
+            "fCot": "10/11/2026",
+            "fAnt": "02/12/2026",
+            "ant": 46600,
+            "gastos": [
+                {"d": "Fabricación de espiroducto", "m": 12675.47, "f": "2026-12-11", "comprado": True},
+                {"d": "Transporte tinypack", "m": 2093.38, "f": "2026-12-11", "comprado": True},
+                {"d": "Gasolina", "m": 500, "f": "2026-12-11", "comprado": True},
+                {"d": "Soporteria", "m": 2000, "f": "2026-12-11", "comprado": False},
+                {"d": "Andamios", "m": 800, "f": "2026-12-11", "comprado": False},
+                {"d": "Pijas", "m": 300, "f": "2026-12-11", "comprado": False},
+                {"d": "Discos de corte", "m": 50, "f": "2026-12-11", "comprado": False},
+                {"d": "Seguro social", "m": 2500, "f": "2026-12-11", "comprado": False},
+                {"d": "Ayudante", "m": 2500, "f": "2026-12-11", "comprado": False},
+                {"d": "Equipo de seguridad", "m": 3000, "f": "2026-12-11", "comprado": False},
+            ],
+            "abonos": [],
+            "terminada": False,
+            "fechaFin": "",
+        },
+        {
+            "nombre": "Chamba 2",
+            "cliente": "Dominos pizza",
+            "cot": 48800,
+            "pct": 30,
+            "fCot": "10/11/2026",
+            "fAnt": "22/11/2026",
+            "ant": 35000,
+            "gastos": [
+                {"d": "Lamina galvanizada", "m": 7000, "f": "2026-12-11", "comprado": True},
+                {"d": "Difusores", "m": 12600, "f": "2026-12-11", "comprado": True},
+                {"d": "Flexibles", "m": 2500, "f": "2026-12-11", "comprado": True},
+                {"d": "Sinchos", "m": 200, "f": "2026-12-11", "comprado": True},
+                {"d": "Gasolina", "m": 500, "f": "2026-12-11", "comprado": True},
+                {"d": "Fibra de vidrio", "m": 1450, "f": "2026-12-13", "comprado": True},
+            ],
+            "abonos": [],
+            "terminada": False,
+            "fechaFin": "",
+        },
+    ]
+
+
 def chamba_vacia(numero=1):
     return {
         "nombre": f"Chamba {numero}",
@@ -117,7 +166,6 @@ def main(page: ft.Page):
     def guardar_datos():
         payload = json.dumps(chambas, ensure_ascii=False, indent=2)
         guardado_ok = False
-        ruta_usada = ""
 
         for ruta in rutas_posibles_archivo():
             try:
@@ -127,7 +175,6 @@ def main(page: ft.Page):
                 with open(ruta, "w", encoding="utf-8") as f:
                     f.write(payload)
                 guardado_ok = True
-                ruta_usada = ruta
                 break
             except Exception:
                 pass
@@ -147,7 +194,8 @@ def main(page: ft.Page):
 
     chambas = cargar_datos()
     if not chambas:
-        chambas = [chamba_vacia(1)]
+        chambas = chambas_iniciales()
+        guardar_datos()
     idx = [0]
 
     def cur():
@@ -306,6 +354,8 @@ def main(page: ft.Page):
             f"Te falta por comprar {fmt(falta)}. Tu ganancia apartada {fmt(ganAp)} NO se toca."
         )
 
+        sin_dinero_compras = enM <= 0
+
         if enM < 0:
             en_mano.color = "#EF4444"
             alerta.bgcolor = "#450A0A"
@@ -392,6 +442,16 @@ def main(page: ft.Page):
                 aviso_editar_gasto.value = f"EDITANDO: {gg['d']} - Corrige el monto arriba y vuelve a darle + Agregar"
                 calc()
 
+            if sin_dinero_compras:
+                texto_compra = "Sin saldo"
+                color_compra = "#EF4444"
+            elif g["comprado"]:
+                texto_compra = "Comprado"
+                color_compra = "#38BDF8"
+            else:
+                texto_compra = "Comprar"
+                color_compra = "#22C55E"
+
             lista_gastos.controls.append(
                 ft.Container(
                     content=ft.Column([
@@ -404,7 +464,7 @@ def main(page: ft.Page):
                             ft.Text(fmt(g["m"]), weight="bold", color="white"),
                         ]),
                         ft.Row([
-                            mini("Ya lo compre" if not g["comprado"] else "Regresar", tog, "#38BDF8"),
+                            mini(texto_compra, tog, color_compra),
                             mini("Editar", editar_g, "#F59E0B"),
                             mini("X", borrar_g, "#EF4444"),
                         ], spacing=6),
@@ -426,164 +486,4 @@ def main(page: ft.Page):
                 f_abFecha.controls[1].value = aa["f"]
                 f_abDesc.controls[1].value = aa["d"]
                 f_abMonto.controls[1].value = fmt_input(aa["m"])
-                aviso_editar_abono.value = f"EDITANDO: {aa['d']} - Corrige arriba y vuelve a darle + Agregar abono"
-                calc()
-
-            lista_abonos.controls.append(
-                ft.Container(
-                    content=ft.Column([
-                        ft.Row([
-                            ft.Text(f"{a['f']} - {a['d']}", color="white", expand=True),
-                            ft.Text(fmt(a["m"]), weight="bold", color="white"),
-                        ]),
-                        ft.Row([
-                            mini("Editar", editar_ab, "#F59E0B"),
-                            mini("X", bor_a, "#EF4444"),
-                        ], spacing=6),
-                    ]),
-                    bgcolor="#0F172A",
-                    border_radius=10,
-                    padding=8,
-                )
-            )
-
-        guardar_datos()
-        page.update()
-
-    def add_abono(e):
-        m = num(f_abMonto.controls[1].value, 0)
-        if not m:
-            return
-        cur()["abonos"].append({
-            "d": f_abDesc.controls[1].value or "Abono",
-            "m": m,
-            "f": f_abFecha.controls[1].value or hoy(),
-        })
-        f_abDesc.controls[1].value = ""
-        f_abMonto.controls[1].value = ""
-        aviso_editar_abono.value = ""
-        calc()
-
-    def add_gasto(e):
-        m = num(f_gMonto.controls[1].value, 0)
-        if not m or not f_gDesc.controls[1].value:
-            return
-        cur()["gastos"].append({
-            "d": f_gDesc.controls[1].value,
-            "m": m,
-            "f": f_gFecha.controls[1].value or hoy(),
-            "comprado": False,
-        })
-        f_gDesc.controls[1].value = ""
-        f_gMonto.controls[1].value = ""
-        aviso_editar_gasto.value = ""
-        calc()
-
-    def nueva_chamba(e):
-        guardar_campos()
-        chambas.append(chamba_vacia(len(chambas) + 1))
-        idx[0] = len(chambas) - 1
-        cargar()
-
-    def terminar(e):
-        c = cur()
-        c["terminada"] = not c["terminada"]
-        c["fechaFin"] = hoy() if c["terminada"] else ""
-        calc()
-
-    def borrar(e):
-        chambas.pop(idx[0])
-        if not chambas:
-            chambas.append(chamba_vacia(1))
-        idx[0] = 0
-        cargar()
-
-    for tf in [f_cliente, f_fCot, f_cot, f_pct, f_fAnt, f_ant, rep_desde, rep_hasta]:
-        tf.controls[1].on_change = calc
-
-    page.add(
-        ft.Text("TRABAJOS GENERALES", size=20, weight="bold", color="white"),
-        estado_guardado,
-        card([
-            ft.Text("MIS GANANCIAS GENERALES", weight="bold", color="white"),
-            rep_desde,
-            rep_hasta,
-            box([ft.Text("GANASTE EN ESE PERIODO", size=12, color="#94A3B8"), gan_periodo, det_periodo]),
-            box([ft.Text(f"EN ESTE ANO {date.today().year} HAS GANADO", size=12, color="#94A3B8"), gan_anio, det_anio]),
-        ], "#312E81"),
-        card([
-            ft.Text("ELIGE CHAMBA:", weight="bold", color="white"),
-            lista_chambas,
-            btn("+ AGREGAR OTRA CHAMBA", "#A855F7", nueva_chamba),
-        ]),
-        card([
-            f_cliente,
-            f_fCot,
-            f_cot,
-            f_pct,
-            box([
-                ft.Row([ft.Text("Mi ganancia si termino: ", color="white"), gan_total]),
-                ft.Row([ft.Text("Presupuesto para gastar: ", color="white"), pres_gastar]),
-                ft.Row([ft.Text("Estado: ", color="white"), estado_txt]),
-                btn("Cambiar a Terminada / En curso", "#22C55E", terminar),
-            ]),
-            f_fAnt,
-            f_ant,
-            ft.Row([ft.Text("Total cobrado: ", color="#94A3B8"), tot_ab, ft.Text("  Te deben: ", color="#94A3B8"), deben]),
-            box([
-                ft.Row([ft.Text("Tu ganancia apartada: ", color="white"), gan_apart]),
-                ft.Row([ft.Text("Para gastar: ", color="white"), para_gastar]),
-            ]),
-        ]),
-        card([
-            ft.Text("ABONOS", weight="bold", color="white"),
-            aviso_editar_abono,
-            f_abFecha,
-            f_abDesc,
-            f_abMonto,
-            btn("+ Agregar abono", "#F59E0B", add_abono),
-            lista_abonos,
-        ]),
-        card([
-            ft.Text("LISTA DE MATERIAL / GASTOS", weight="bold", color="white"),
-            ft.Text(
-                "ESTIMADO = para cotizar, no te lo descuenta. COMPRADO = ya lo compraste, ya te lo descuenta.",
-                size=12,
-                color="#94A3B8",
-            ),
-            aviso_editar_gasto,
-            f_gFecha,
-            f_gDesc,
-            f_gMonto,
-            btn("+ Agregar a la lista (Estimado)", "#38BDF8", add_gasto),
-            box([ft.Row([ft.Text("Total estimado: ", color="white"), tot_est, ft.Text("  Ya comprado: ", color="white"), tot_comp, ft.Text("  Falta: ", color="white"), tot_falta])]),
-            lista_gastos,
-        ]),
-        card([
-            ft.Text("DINERO PARA GASTAR QUE TE QUEDA", size=12, color="#94A3B8", text_align="center"),
-            en_mano,
-            alerta,
-            detalle_caja,
-            ft.Divider(),
-            ft.Text("GANANCIA REAL SI TERMINAS HOY (Cotizacion - Lo comprado)", size=12, color="#94A3B8", text_align="center"),
-            gan_real,
-            porc_real,
-            resumen,
-        ]),
-        btn("BORRAR ESTA CHAMBA", "#EF4444", borrar),
-    )
-
-    f_abFecha.controls[1].value = hoy()
-    f_gFecha.controls[1].value = hoy()
-    rep_desde.controls[1].value = f"{date.today().year}-01-01"
-    rep_hasta.controls[1].value = hoy()
-    cargar()
-
-
-if __name__ == "__main__":
-    if hasattr(ft, "run"):
-        ft.run(main)
-    elif hasattr(ft, "app"):
-        ft.app(main)
-    else:
-        ft.main(main)
+                aviso_editar_abono.value = f"EDITANDO: {aa['d']} - Corrige arriba y
