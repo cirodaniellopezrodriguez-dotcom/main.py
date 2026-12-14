@@ -1,5 +1,6 @@
 import flet as ft
 import json
+import os
 from datetime import date
 
 
@@ -68,6 +69,17 @@ def chamba_vacia(numero=1):
     }
 
 
+def rutas_posibles_archivo():
+    rutas = []
+    for env_var in ("FLET_APP_STORAGE_DATA", "HOME", "TMPDIR", "TEMP"):
+        base = os.environ.get(env_var)
+        if base:
+            rutas.append(os.path.join(base, "trabajos_respaldo.json"))
+    rutas.append("/sdcard/Download/trabajos_respaldo.json")
+    rutas.append("trabajos_respaldo.json")
+    return rutas
+
+
 def main(page: ft.Page):
     page.title = "Trabajos Generales"
     page.bgcolor = "#0F172A"
@@ -75,30 +87,61 @@ def main(page: ft.Page):
     page.padding = 16
 
     estado_guardado = ft.Text(
-        "Guardado automático activo en la app",
+        "Verificando guardado...",
         size=11,
-        color="#22C55E",
+        color="#94A3B8",
     )
 
     def cargar_datos():
+        for ruta in rutas_posibles_archivo():
+            try:
+                if ruta and os.path.exists(ruta):
+                    with open(ruta, "r", encoding="utf-8") as f:
+                        data = json.load(f)
+                        if isinstance(data, list) and len(data) > 0:
+                            return data
+            except Exception:
+                pass
+
         try:
             v = page.client_storage.get("trabajosV1")
             if v:
                 data = json.loads(v) if isinstance(v, str) else v
                 if isinstance(data, list) and len(data) > 0:
                     return data
-        except Exception as ex:
-            print("Error cargando datos:", ex)
+        except Exception:
+            pass
+
         return []
 
     def guardar_datos():
+        payload = json.dumps(chambas, ensure_ascii=False, indent=2)
+        guardado_ok = False
+        ruta_usada = ""
+
+        for ruta in rutas_posibles_archivo():
+            try:
+                carpeta = os.path.dirname(ruta)
+                if carpeta:
+                    os.makedirs(carpeta, exist_ok=True)
+                with open(ruta, "w", encoding="utf-8") as f:
+                    f.write(payload)
+                guardado_ok = True
+                ruta_usada = ruta
+                break
+            except Exception:
+                pass
+
         try:
-            payload = json.dumps(chambas, ensure_ascii=False)
             page.client_storage.set("trabajosV1", payload)
+            guardado_ok = True
+        except Exception:
+            pass
+
+        if guardado_ok:
             estado_guardado.value = f"Guardado automático activo ({hoy()})"
             estado_guardado.color = "#22C55E"
-        except Exception as ex:
-            print("Error guardando datos:", ex)
+        else:
             estado_guardado.value = "Aviso al guardar en memoria"
             estado_guardado.color = "#F59E0B"
 
