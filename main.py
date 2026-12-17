@@ -81,7 +81,7 @@ def chambas_iniciales():
     return [
         {
             "nombre": "Chamba 1",
-            "cliente": "Arq Alejandro/SRS/ espiroducto",
+            "cliente": "Arq Alejandro/SGS/ espiroducto",
             "cot": 65632.8,
             "pct": 30,
             "fCot": "10/11/2026",
@@ -91,15 +91,18 @@ def chambas_iniciales():
                 {"d": "Fabricacion de espiroducto", "m": 12675.47, "gastado": 12675.47, "f": "2026-12-11", "comprado": True},
                 {"d": "Transporte tinypack", "m": 2093.38, "gastado": 2093.38, "f": "2026-12-11", "comprado": True},
                 {"d": "Gasolina", "m": 500, "gastado": 500, "f": "2026-12-11", "comprado": True},
-                {"d": "Soporteria", "m": 2000, "gastado": 0, "f": "2026-12-11", "comprado": False},
-                {"d": "Andamios", "m": 800, "gastado": 0, "f": "2026-12-11", "comprado": False},
-                {"d": "Pijas", "m": 300, "gastado": 0, "f": "2026-12-11", "comprado": False},
+                {"d": "Andamios", "m": 800, "gastado": 476, "f": "2026-12-11", "comprado": False},
+                {"d": "Pijas", "m": 300, "gastado": 180, "f": "2026-12-11", "comprado": False},
                 {"d": "Discos de corte", "m": 50, "gastado": 0, "f": "2026-12-11", "comprado": False},
                 {"d": "Seguro social", "m": 2500, "gastado": 0, "f": "2026-12-11", "comprado": False},
                 {"d": "Ayudante", "m": 2500, "gastado": 0, "f": "2026-12-11", "comprado": False},
-                {"d": "Equipo de seguridad", "m": 3000, "gastado": 0, "f": "2026-12-11", "comprado": False},
+                {"d": "equipo de seguridad", "m": 3000, "gastado": 0, "f": "2026-12-14", "comprado": False},
+                {"d": "soporteria", "m": 2000, "gastado": 1300, "f": "2026-12-17", "comprado": False},
             ],
-            "abonos": [],
+            "extras": [],
+            "abonos": [
+                {"d": "compra de material", "m": 5000, "f": "2026-12-16"},
+            ],
             "terminada": False,
             "fechaFin": "",
         },
@@ -119,6 +122,7 @@ def chambas_iniciales():
                 {"d": "Gasolina", "m": 500, "gastado": 500, "f": "2026-12-11", "comprado": True},
                 {"d": "Fibra de vidrio", "m": 1450, "gastado": 1450, "f": "2026-12-13", "comprado": True},
             ],
+            "extras": [],
             "abonos": [],
             "terminada": False,
             "fechaFin": "",
@@ -136,6 +140,7 @@ def chamba_vacia(numero=1):
         "fAnt": "",
         "ant": 0,
         "gastos": [],
+        "extras": [],
         "abonos": [],
         "terminada": False,
         "fechaFin": "",
@@ -168,6 +173,14 @@ def main(page: ft.Page):
         out = []
         for i, ch in enumerate(lista):
             gastos_limpios = [normalizar_gasto(x) for x in ch.get("gastos", [])]
+            extras_limpios = [
+                {
+                    "d": x.get("d", ""),
+                    "m": num(x.get("m", 0), 0),
+                    "f": x.get("f", hoy()),
+                }
+                for x in ch.get("extras", [])
+            ]
             item = dict(ch)
             item.setdefault("nombre", f"Chamba {i + 1}")
             item.setdefault("cliente", "")
@@ -180,6 +193,7 @@ def main(page: ft.Page):
             item.setdefault("terminada", False)
             item.setdefault("fechaFin", "")
             item["gastos"] = gastos_limpios
+            item["extras"] = extras_limpios
             out.append(item)
         return out
 
@@ -300,6 +314,9 @@ def main(page: ft.Page):
     f_gFecha = campo("Fecha gasto", tipo_teclado=ft.KeyboardType.NUMBER)
     f_gDesc = campo("Ej: Pintura", tipo_teclado=ft.KeyboardType.TEXT)
     f_gMonto = campo("Monto estimado total $", tipo_teclado=ft.KeyboardType.NUMBER)
+    f_exFecha = campo("Fecha extra", tipo_teclado=ft.KeyboardType.NUMBER)
+    f_exDesc = campo("Concepto extra (Ej: Flete o cambio)", tipo_teclado=ft.KeyboardType.TEXT)
+    f_exMonto = campo("Monto extra a cobrar $", tipo_teclado=ft.KeyboardType.NUMBER)
     rep_desde = campo("De fecha", tipo_teclado=ft.KeyboardType.NUMBER)
     rep_hasta = campo("A fecha", tipo_teclado=ft.KeyboardType.NUMBER)
 
@@ -318,6 +335,7 @@ def main(page: ft.Page):
     tot_est = ft.Text("$0", weight="bold", color="white")
     tot_comp = ft.Text("$0", color="#EF4444", weight="bold")
     tot_falta = ft.Text("$0", color="#EAB308", weight="bold")
+    tot_extras = ft.Text("$0", color="#FBBF24", weight="bold")
     en_mano = ft.Text("$0", size=32, weight="bold", color="#22C55E")
     alerta_txt = ft.Text("", weight="bold", color="white", text_align="center")
     alerta = ft.Container(content=alerta_txt, bgcolor="#14532D", border_radius=10, padding=10)
@@ -326,6 +344,7 @@ def main(page: ft.Page):
     porc_real = ft.Text("0% de ganancia real", size=18, weight="bold", color="white")
     resumen = ft.Text("", size=12, color="#94A3B8", text_align="center")
     lista_gastos = ft.Column(spacing=8)
+    lista_extras = ft.Column(spacing=6)
     lista_abonos = ft.Column(spacing=6)
     aviso_editar_gasto = ft.Text("", size=12, color="#FBBF24", weight="bold")
     aviso_editar_abono = ft.Text("", size=12, color="#FBBF24", weight="bold")
@@ -359,30 +378,34 @@ def main(page: ft.Page):
         ant = c["ant"]
         est = sum(num(g.get("m", 0), 0) for g in c["gastos"])
         comp = sum(monto_comprado_gasto(g) for g in c["gastos"])
+        extras_tot = sum(num(x.get("m", 0), 0) for x in c.get("extras", []))
         falta = est - comp
         ta = ant + sum(a["m"] for a in c["abonos"])
         ganT = cot * p
         pres = cot - ganT
         ganAp = ta * p
         para = ta - ganAp
-        ganR = cot - comp
-        porc = round(ganR / cot * 100, 2) if cot else 0
+        ganR = (cot + extras_tot) - comp
+        porc = round(ganR / (cot + extras_tot) * 100, 2) if (cot + extras_tot) else 0
         enM = para - comp
 
         gan_total.value = fmt(ganT)
         pres_gastar.value = fmt(pres)
         estado_txt.value = f"TERMINADA el {c['fechaFin']}" if c["terminada"] else "EN CURSO"
         tot_ab.value = fmt(ta)
-        deben.value = fmt(cot - ta)
+        deben.value = fmt((cot + extras_tot) - ta)
         gan_apart.value = fmt(ganAp)
         para_gastar.value = fmt(para)
         tot_est.value = fmt(est)
         tot_comp.value = fmt(comp)
         tot_falta.value = fmt(falta)
+        tot_extras.value = fmt(extras_tot)
         en_mano.value = fmt(enM)
         gan_real.value = fmt(ganR)
         porc_real.value = f"{porc}% de ganancia real"
-        resumen.value = f"Cotizado {fmt(cot)} - Ya comprado {fmt(comp)} = Si terminas hoy ganas {fmt(ganR)}"
+        resumen.value = (
+            f"Cotizado {fmt(cot)} + Extras {fmt(extras_tot)} - Ya comprado {fmt(comp)} = Si terminas hoy ganas {fmt(ganR)}"
+        )
         detalle_caja.value = (
             f"Para gastar tienes {fmt(para)} - Ya compraste {fmt(comp)} = Te queda {fmt(enM)}. "
             f"Te falta por comprar {fmt(falta)}. Tu ganancia apartada {fmt(ganAp)} NO se toca."
@@ -418,7 +441,8 @@ def main(page: ft.Page):
             if not f:
                 continue
             g_comp = sum(monto_comprado_gasto(x) for x in ch.get("gastos", []))
-            g = (ch.get("cot") or 0) - g_comp
+            ex_ch = sum(num(x.get("m", 0), 0) for x in ch.get("extras", []))
+            g = ((ch.get("cot") or 0) + ex_ch) - g_comp
             if f.startswith(str(anio)):
                 totA += g
                 cntA += 1
@@ -568,6 +592,29 @@ def main(page: ft.Page):
                 )
             )
 
+        lista_extras.controls.clear()
+        for i, ex in enumerate(c.get("extras", [])):
+            def bor_ex(e, ii=i):
+                c["extras"].pop(ii)
+                calc()
+
+            lista_extras.controls.append(
+                ft.Container(
+                    content=ft.Column([
+                        ft.Row([
+                            ft.Text(f"{ex['f']} - {ex['d']}", color="white", expand=True),
+                            ft.Text(fmt(ex["m"]), weight="bold", color="#FBBF24"),
+                        ]),
+                        ft.Row([
+                            mini("X", bor_ex, "#EF4444"),
+                        ], spacing=6),
+                    ]),
+                    bgcolor="#0F172A",
+                    border_radius=10,
+                    padding=8,
+                )
+            )
+
         lista_abonos.controls.clear()
         for i, a in enumerate(c["abonos"]):
             def bor_a(e, ii=i):
@@ -631,6 +678,19 @@ def main(page: ft.Page):
         f_gDesc.controls[1].value = ""
         f_gMonto.controls[1].value = ""
         aviso_editar_gasto.value = ""
+        calc()
+
+    def add_extra(e):
+        m = num(f_exMonto.controls[1].value, 0)
+        if not m or not f_exDesc.controls[1].value:
+            return
+        cur().setdefault("extras", []).append({
+            "d": f_exDesc.controls[1].value,
+            "m": m,
+            "f": f_exFecha.controls[1].value or hoy(),
+        })
+        f_exDesc.controls[1].value = ""
+        f_exMonto.controls[1].value = ""
         calc()
 
     def nueva_chamba(e):
@@ -714,12 +774,26 @@ def main(page: ft.Page):
             lista_gastos,
         ]),
         card([
+            ft.Text("EXTRAS / IMPREVISTOS (COBRABLES)", weight="bold", color="white"),
+            ft.Text(
+                "Gastos extra fuera de cotizacion que puedes cobrar al cliente. Se suman a lo que te deben.",
+                size=12,
+                color="#94A3B8",
+            ),
+            f_exFecha,
+            f_exDesc,
+            f_exMonto,
+            btn("+ Agregar gasto extra", "#F59E0B", add_extra),
+            box([ft.Row([ft.Text("Total extras: ", color="white"), tot_extras])]),
+            lista_extras,
+        ]),
+        card([
             ft.Text("DINERO PARA GASTAR QUE TE QUEDA", size=12, color="#94A3B8", text_align="center"),
             en_mano,
             alerta,
             detalle_caja,
             ft.Divider(),
-            ft.Text("GANANCIA REAL SI TERMINAS HOY (Cotizacion - Lo comprado)", size=12, color="#94A3B8", text_align="center"),
+            ft.Text("GANANCIA REAL SI TERMINAS HOY (Cotizacion + Extras - Lo comprado)", size=12, color="#94A3B8", text_align="center"),
             gan_real,
             porc_real,
             resumen,
@@ -729,6 +803,7 @@ def main(page: ft.Page):
 
     f_abFecha.controls[1].value = hoy()
     f_gFecha.controls[1].value = hoy()
+    f_exFecha.controls[1].value = hoy()
     rep_desde.controls[1].value = f"{date.today().year}-01-01"
     rep_hasta.controls[1].value = hoy()
     cargar()
