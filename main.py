@@ -55,7 +55,7 @@ def num(v, defecto=0):
 
 def cobro_extra_cliente(gasto_extra, pct_ganancia):
     g_val = max(0.0, num(gasto_extra, 0))
-    p_val = max(0.0, min(99.0, num(pct_ganancia, 30)))
+    p_val = max(0.0, min(95.0, num(pct_ganancia, 30)))
     factor = 1.0 - (p_val / 100.0)
     if factor <= 0:
         return g_val, 0.0
@@ -110,7 +110,15 @@ def chambas_iniciales():
                 {"d": "equipo de seguridad", "m": 3000, "gastado": 0, "f": "2026-12-14", "comprado": False},
                 {"d": "soporteria", "m": 2000, "gastado": 1300, "f": "2026-12-17", "comprado": False},
             ],
-            "extras": [],
+            "extras": [
+                {
+                    "d": "angulo y solera",
+                    "detalle": "soporte de campana",
+                    "m": 800,
+                    "pct": 30,
+                    "f": "2026-12-17",
+                }
+            ],
             "abonos": [
                 {"d": "compra de material", "m": 5000, "f": "2026-12-16"},
             ],
@@ -350,7 +358,7 @@ def main(page: ft.Page):
     tot_est = ft.Text("$0", weight="bold", color="white")
     tot_comp = ft.Text("$0", color="#EF4444", weight="bold")
     tot_falta = ft.Text("$0", color="#EAB308", weight="bold")
-    tot_extras_gasto = ft.Text("$0", color="#94A3B8", weight="bold")
+    tot_extras_gasto = ft.Text("$0", color="#CBD5E1", weight="bold")
     tot_extras_cobro = ft.Text("$0", color="#FBBF24", weight="bold")
     en_mano = ft.Text("$0", size=32, weight="bold", color="#22C55E")
     alerta_txt = ft.Text("", weight="bold", color="white", text_align="center")
@@ -634,10 +642,10 @@ def main(page: ft.Page):
                 calc()
 
             lineas_ex = [
-                ft.Row([
-                    ft.Text(f"{ex['f']} - {ex['d']}", color="white", expand=True),
-                    ft.Text(f"Cobrar {fmt(cob_ex)}", weight="bold", color="#FBBF24"),
-                ]),
+                ft.Column([
+                    ft.Text(f"{ex['f']} - {ex['d']}", color="white"),
+                    ft.Text(f"Cobrar: {fmt(cob_ex)}", weight="bold", color="#FBBF24", size=15),
+                ], spacing=2),
             ]
             if det_ex:
                 lineas_ex.append(
@@ -841,7 +849,8 @@ def main(page: ft.Page):
             f_exPct,
             btn("+ Agregar gasto extra", "#F59E0B", add_extra),
             box([
-                ft.Row([ft.Text("Gasto en extras: ", color="white"), tot_extras_gasto, ft.Text("  Cobro extras: ", color="white"), tot_extras_cobro]),
+                ft.Row([ft.Text("Gasto en extras: ", color="white"), tot_extras_gasto]),
+                ft.Row([ft.Text("Cobro extras: ", color="white"), tot_extras_cobro]),
             ]),
             lista_extras,
         ]),
