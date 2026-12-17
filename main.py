@@ -53,6 +53,17 @@ def num(v, defecto=0):
         return defecto
 
 
+def cobro_extra_cliente(gasto_extra, pct_ganancia):
+    g_val = max(0.0, num(gasto_extra, 0))
+    p_val = max(0.0, min(99.0, num(pct_ganancia, 30)))
+    factor = 1.0 - (p_val / 100.0)
+    if factor <= 0:
+        return g_val, 0.0
+    cobro = g_val / factor
+    gan = cobro - g_val
+    return cobro, gan
+
+
 def monto_comprado_gasto(g):
     total = num(g.get("m", 0), 0)
     if "gastado" in g and g["gastado"] is not None:
@@ -176,7 +187,9 @@ def main(page: ft.Page):
             extras_limpios = [
                 {
                     "d": x.get("d", ""),
+                    "detalle": x.get("detalle", ""),
                     "m": num(x.get("m", 0), 0),
+                    "pct": num(x.get("pct", ch.get("pct", 30)), ch.get("pct", 30)),
                     "f": x.get("f", hoy()),
                 }
                 for x in ch.get("extras", [])
@@ -315,8 +328,10 @@ def main(page: ft.Page):
     f_gDesc = campo("Ej: Pintura", tipo_teclado=ft.KeyboardType.TEXT)
     f_gMonto = campo("Monto estimado total $", tipo_teclado=ft.KeyboardType.NUMBER)
     f_exFecha = campo("Fecha extra", tipo_teclado=ft.KeyboardType.NUMBER)
-    f_exDesc = campo("Concepto extra (Ej: Flete o cambio)", tipo_teclado=ft.KeyboardType.TEXT)
-    f_exMonto = campo("Monto extra a cobrar $", tipo_teclado=ft.KeyboardType.NUMBER)
+    f_exDesc = campo("Concepto extra (Ej: Fabricacion e instalacion extra)", tipo_teclado=ft.KeyboardType.TEXT)
+    f_exDetalle = campo("Detalle del concepto", tipo_teclado=ft.KeyboardType.TEXT)
+    f_exMonto = campo("Tu gasto en este extra $", tipo_teclado=ft.KeyboardType.NUMBER)
+    f_exPct = campo("% ganancia extra (Ej: 30, 40, 50, 60)", valor="30", tipo_teclado=ft.KeyboardType.NUMBER)
     rep_desde = campo("De fecha", tipo_teclado=ft.KeyboardType.NUMBER)
     rep_hasta = campo("A fecha", tipo_teclado=ft.KeyboardType.NUMBER)
 
@@ -335,7 +350,8 @@ def main(page: ft.Page):
     tot_est = ft.Text("$0", weight="bold", color="white")
     tot_comp = ft.Text("$0", color="#EF4444", weight="bold")
     tot_falta = ft.Text("$0", color="#EAB308", weight="bold")
-    tot_extras = ft.Text("$0", color="#FBBF24", weight="bold")
+    tot_extras_gasto = ft.Text("$0", color="#94A3B8", weight="bold")
+    tot_extras_cobro = ft.Text("$0", color="#FBBF24", weight="bold")
     en_mano = ft.Text("$0", size=32, weight="bold", color="#22C55E")
     alerta_txt = ft.Text("", weight="bold", color="white", text_align="center")
     alerta = ft.Container(content=alerta_txt, bgcolor="#14532D", border_radius=10, padding=10)
@@ -367,6 +383,7 @@ def main(page: ft.Page):
         f_fCot.controls[1].value = c.get("fCot", "")
         f_fAnt.controls[1].value = c.get("fAnt", "")
         f_ant.controls[1].value = fmt_input(c.get("ant", 0)) if c.get("ant", 0) else ""
+        f_exPct.controls[1].value = fmt_input(c.get("pct", 30))
         calc()
         page.update()
 
@@ -378,33 +395,43 @@ def main(page: ft.Page):
         ant = c["ant"]
         est = sum(num(g.get("m", 0), 0) for g in c["gastos"])
         comp = sum(monto_comprado_gasto(g) for g in c["gastos"])
-        extras_tot = sum(num(x.get("m", 0), 0) for x in c.get("extras", []))
+
+        extras_gasto_tot = 0.0
+        extras_cobro_tot = 0.0
+        for x in c.get("extras", []):
+            g_x = num(x.get("m", 0), 0)
+            pct_x = num(x.get("pct", c["pct"]), c["pct"])
+            cob_x, _ = cobro_extra_cliente(g_x, pct_x)
+            extras_gasto_tot += g_x
+            extras_cobro_tot += cob_x
+
         falta = est - comp
         ta = ant + sum(a["m"] for a in c["abonos"])
         ganT = cot * p
         pres = cot - ganT
         ganAp = ta * p
         para = ta - ganAp
-        ganR = (cot + extras_tot) - comp
-        porc = round(ganR / (cot + extras_tot) * 100, 2) if (cot + extras_tot) else 0
+        ganR = (cot + extras_cobro_tot) - comp
+        porc = round(ganR / (cot + extras_cobro_tot) * 100, 2) if (cot + extras_cobro_tot) else 0
         enM = para - comp
 
         gan_total.value = fmt(ganT)
         pres_gastar.value = fmt(pres)
         estado_txt.value = f"TERMINADA el {c['fechaFin']}" if c["terminada"] else "EN CURSO"
         tot_ab.value = fmt(ta)
-        deben.value = fmt((cot + extras_tot) - ta)
+        deben.value = fmt((cot + extras_cobro_tot) - ta)
         gan_apart.value = fmt(ganAp)
         para_gastar.value = fmt(para)
         tot_est.value = fmt(est)
         tot_comp.value = fmt(comp)
         tot_falta.value = fmt(falta)
-        tot_extras.value = fmt(extras_tot)
+        tot_extras_gasto.value = fmt(extras_gasto_tot)
+        tot_extras_cobro.value = fmt(extras_cobro_tot)
         en_mano.value = fmt(enM)
         gan_real.value = fmt(ganR)
         porc_real.value = f"{porc}% de ganancia real"
         resumen.value = (
-            f"Cotizado {fmt(cot)} + Extras {fmt(extras_tot)} - Ya comprado {fmt(comp)} = Si terminas hoy ganas {fmt(ganR)}"
+            f"Cotizado {fmt(cot)} + Cobro extras {fmt(extras_cobro_tot)} - Ya comprado {fmt(comp)} = Si terminas hoy ganas {fmt(ganR)}"
         )
         detalle_caja.value = (
             f"Para gastar tienes {fmt(para)} - Ya compraste {fmt(comp)} = Te queda {fmt(enM)}. "
@@ -441,8 +468,11 @@ def main(page: ft.Page):
             if not f:
                 continue
             g_comp = sum(monto_comprado_gasto(x) for x in ch.get("gastos", []))
-            ex_ch = sum(num(x.get("m", 0), 0) for x in ch.get("extras", []))
-            g = ((ch.get("cot") or 0) + ex_ch) - g_comp
+            ex_cob = sum(
+                cobro_extra_cliente(x.get("m", 0), x.get("pct", ch.get("pct", 30)))[0]
+                for x in ch.get("extras", [])
+            )
+            g = ((ch.get("cot") or 0) + ex_cob) - g_comp
             if f.startswith(str(anio)):
                 totA += g
                 cntA += 1
@@ -594,21 +624,41 @@ def main(page: ft.Page):
 
         lista_extras.controls.clear()
         for i, ex in enumerate(c.get("extras", [])):
+            g_ex = num(ex.get("m", 0), 0)
+            pct_ex = num(ex.get("pct", c["pct"]), c["pct"])
+            cob_ex, gan_ex = cobro_extra_cliente(g_ex, pct_ex)
+            det_ex = ex.get("detalle", "")
+
             def bor_ex(e, ii=i):
                 c["extras"].pop(ii)
                 calc()
 
+            lineas_ex = [
+                ft.Row([
+                    ft.Text(f"{ex['f']} - {ex['d']}", color="white", expand=True),
+                    ft.Text(f"Cobrar {fmt(cob_ex)}", weight="bold", color="#FBBF24"),
+                ]),
+            ]
+            if det_ex:
+                lineas_ex.append(
+                    ft.Text(f"Detalle: {det_ex}", size=12, color="#CBD5E1")
+                )
+            lineas_ex.append(
+                ft.Text(
+                    f"Tu gasto: {fmt(g_ex)}  |  Ganancia ({fmt_input(pct_ex)}%): {fmt(gan_ex)}",
+                    size=12,
+                    color="#94A3B8",
+                )
+            )
+            lineas_ex.append(
+                ft.Row([
+                    mini("X", bor_ex, "#EF4444"),
+                ], spacing=6)
+            )
+
             lista_extras.controls.append(
                 ft.Container(
-                    content=ft.Column([
-                        ft.Row([
-                            ft.Text(f"{ex['f']} - {ex['d']}", color="white", expand=True),
-                            ft.Text(fmt(ex["m"]), weight="bold", color="#FBBF24"),
-                        ]),
-                        ft.Row([
-                            mini("X", bor_ex, "#EF4444"),
-                        ], spacing=6),
-                    ]),
+                    content=ft.Column(lineas_ex, spacing=4),
                     bgcolor="#0F172A",
                     border_radius=10,
                     padding=8,
@@ -684,12 +734,16 @@ def main(page: ft.Page):
         m = num(f_exMonto.controls[1].value, 0)
         if not m or not f_exDesc.controls[1].value:
             return
+        pct_val = num(f_exPct.controls[1].value, cur().get("pct", 30))
         cur().setdefault("extras", []).append({
             "d": f_exDesc.controls[1].value,
+            "detalle": f_exDetalle.controls[1].value or "",
             "m": m,
+            "pct": pct_val,
             "f": f_exFecha.controls[1].value or hoy(),
         })
         f_exDesc.controls[1].value = ""
+        f_exDetalle.controls[1].value = ""
         f_exMonto.controls[1].value = ""
         calc()
 
@@ -776,15 +830,19 @@ def main(page: ft.Page):
         card([
             ft.Text("EXTRAS / IMPREVISTOS (COBRABLES)", weight="bold", color="white"),
             ft.Text(
-                "Gastos extra fuera de cotizacion que puedes cobrar al cliente. Se suman a lo que te deben.",
+                "Anota el concepto, el detalle, lo que gastaste y el % de ganancia que quieres cargarle para saber cuanto cobrarle al cliente.",
                 size=12,
                 color="#94A3B8",
             ),
             f_exFecha,
             f_exDesc,
+            f_exDetalle,
             f_exMonto,
+            f_exPct,
             btn("+ Agregar gasto extra", "#F59E0B", add_extra),
-            box([ft.Row([ft.Text("Total extras: ", color="white"), tot_extras])]),
+            box([
+                ft.Row([ft.Text("Gasto en extras: ", color="white"), tot_extras_gasto, ft.Text("  Cobro extras: ", color="white"), tot_extras_cobro]),
+            ]),
             lista_extras,
         ]),
         card([
@@ -793,7 +851,7 @@ def main(page: ft.Page):
             alerta,
             detalle_caja,
             ft.Divider(),
-            ft.Text("GANANCIA REAL SI TERMINAS HOY (Cotizacion + Extras - Lo comprado)", size=12, color="#94A3B8", text_align="center"),
+            ft.Text("GANANCIA REAL SI TERMINAS HOY (Cotizacion + Cobro extras - Lo comprado)", size=12, color="#94A3B8", text_align="center"),
             gan_real,
             porc_real,
             resumen,
