@@ -55,12 +55,9 @@ def num(v, defecto=0):
 
 def cobro_extra_cliente(gasto_extra, pct_ganancia):
     g_val = max(0.0, num(gasto_extra, 0))
-    p_val = max(0.0, min(95.0, num(pct_ganancia, 30)))
-    factor = 1.0 - (p_val / 100.0)
-    if factor <= 0:
-        return g_val, 0.0
-    cobro = g_val / factor
-    gan = cobro - g_val
+    p_val = max(0.0, num(pct_ganancia, 30))
+    gan = g_val * (p_val / 100.0)
+    cobro = g_val + gan
     return cobro, gan
 
 
@@ -339,7 +336,7 @@ def main(page: ft.Page):
     f_exDesc = campo("Concepto extra (Ej: Fabricacion e instalacion extra)", tipo_teclado=ft.KeyboardType.TEXT)
     f_exDetalle = campo("Detalle del concepto", tipo_teclado=ft.KeyboardType.TEXT)
     f_exMonto = campo("Tu gasto en este extra $", tipo_teclado=ft.KeyboardType.NUMBER)
-    f_exPct = campo("% ganancia extra (Ej: 30, 40, 50, 60)", valor="30", tipo_teclado=ft.KeyboardType.NUMBER)
+    f_exPct = campo("% ganancia extra (Ej: 30, 40, 50, 100)", valor="30", tipo_teclado=ft.KeyboardType.NUMBER)
     rep_desde = campo("De fecha", tipo_teclado=ft.KeyboardType.NUMBER)
     rep_hasta = campo("A fecha", tipo_teclado=ft.KeyboardType.NUMBER)
 
